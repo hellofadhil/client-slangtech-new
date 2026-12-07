@@ -240,7 +240,7 @@ function ClassCard({ classItem }: { classItem: Class }) {
 
           <span className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 shadow-2xs">
             <Sparkles className="size-3.5 text-primary" />
-            {classItem.level || "Beginner"}
+            {classItem.level || "All levels"}
           </span>
 
           <span className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 shadow-2xs">

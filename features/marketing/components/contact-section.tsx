@@ -12,6 +12,10 @@ import {
   MessageCircle,
 } from "lucide-react"
 
+const WHATSAPP_CONTACT_MESSAGE = encodeURIComponent(
+  "Halo LKP SlangTech, saya ingin menghubungi tim SlangTech."
+)
+
 const contactMethods = [
   {
     name: "YouTube",
@@ -44,7 +48,7 @@ const contactMethods = [
   {
     name: "Telepon / WhatsApp",
     handle: "+62 821-2221-0770",
-    href: "https://api.whatsapp.com/send/?phone=6282122210770&text&type=phone_number&app_absent=0",
+    href: `https://api.whatsapp.com/send/?phone=6282122210770&text=${WHATSAPP_CONTACT_MESSAGE}&type=phone_number&app_absent=0`,
     icon: PhoneCall,
     action: "Hubungi",
   },
@@ -63,14 +67,14 @@ export function ContactSection() {
         >
           <div className="inline-flex items-center gap-2 rounded-full border border-border bg-brand-surface px-3.5 py-1.5 text-sm font-semibold tracking-wide text-primary shadow-2xs">
             <MessageCircle className="size-3.5 fill-current" />
-            Contact
+            Kontak Kami
           </div>
 
           <h2 className="text-3xl font-black leading-[1.05] tracking-normal text-foreground md:text-5xl">
             Hubungi <span className="text-primary">Kami</span>
           </h2>
           <p className="mx-auto max-w-xl text-base leading-relaxed text-muted-foreground md:text-lg">
-            Jangan ragu untuk menghubungi kami melalui platform mana pun di bawah ini. Kami akan senang mendengar dari Anda.
+            Jangan ragu untuk menghubungi kami melalui kanal mana pun di bawah ini. Tim kami siap membantu kebutuhan belajarmu.
           </p>
         </motion.div>
 

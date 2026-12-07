@@ -1,13 +1,31 @@
 "use client"
 
 import { ReactLenis } from "lenis/react"
-import type { ReactNode } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 
 interface LenisProviderProps {
   children: ReactNode
 }
 
 export function LenisProvider({ children }: LenisProviderProps) {
+  const [reduceMotion, setReduceMotion] = useState(false)
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)")
+    setReduceMotion(mediaQuery.matches)
+
+    const handleChange = (event: MediaQueryListEvent) => {
+      setReduceMotion(event.matches)
+    }
+
+    mediaQuery.addEventListener("change", handleChange)
+    return () => mediaQuery.removeEventListener("change", handleChange)
+  }, [])
+
+  if (reduceMotion) {
+    return <>{children}</>
+  }
+
   return (
     <ReactLenis
       root

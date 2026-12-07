@@ -122,6 +122,21 @@ type FirestoreDocument = {
 }
 
 const SESSION_STORAGE_KEY = "slangtech.auth.session"
+export const DEFAULT_EMAIL_DOMAIN = "slangtech.asia"
+
+export function normalizeAuthEmail(rawInput: string) {
+  const cleaned = rawInput.trim().toLowerCase()
+
+  if (!cleaned) {
+    return ""
+  }
+
+  if (cleaned.includes("@")) {
+    return cleaned
+  }
+
+  return `${cleaned}@${DEFAULT_EMAIL_DOMAIN}`
+}
 
 const authErrorMessages: Record<string, string> = {
   EMAIL_EXISTS: "Email ini sudah terdaftar.",
@@ -244,39 +259,64 @@ function splitPhoneNumber(phoneNumber: string) {
   }
 }
 
-export function saveSession(session: UserSession) {
-  window.localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session))
+export function saveSession(
+  session: UserSession,
+  options?: { rememberMe?: boolean },
+) {
+  const rememberMe = options?.rememberMe ?? true
+  const serialized = JSON.stringify(session)
+
+  if (rememberMe) {
+    window.localStorage.setItem(SESSION_STORAGE_KEY, serialized)
+    window.sessionStorage.removeItem(SESSION_STORAGE_KEY)
+    return
+  }
+
+  window.sessionStorage.setItem(SESSION_STORAGE_KEY, serialized)
+  window.localStorage.removeItem(SESSION_STORAGE_KEY)
 }
 
 export function clearSession() {
   window.localStorage.removeItem(SESSION_STORAGE_KEY)
+  window.sessionStorage.removeItem(SESSION_STORAGE_KEY)
 }
 
-export function getStoredSession() {
+function getStoredSessionWithSource(): { session: UserSession; rememberMe: boolean } | null {
   if (typeof window === "undefined") {
     return null
   }
 
-  const rawSession = window.localStorage.getItem(SESSION_STORAGE_KEY)
+  const localRaw = window.localStorage.getItem(SESSION_STORAGE_KEY)
+  const sessionRaw = localRaw ? null : window.sessionStorage.getItem(SESSION_STORAGE_KEY)
+  const rawSession = localRaw ?? sessionRaw
 
   if (!rawSession) {
     return null
   }
 
   try {
-    return JSON.parse(rawSession) as UserSession
+    return {
+      session: JSON.parse(rawSession) as UserSession,
+      rememberMe: Boolean(localRaw),
+    }
   } catch {
     clearSession()
     return null
   }
 }
 
-export async function getValidSession() {
-  const session = getStoredSession()
+export function getStoredSession() {
+  return getStoredSessionWithSource()?.session ?? null
+}
 
-  if (!session) {
+export async function getValidSession() {
+  const stored = getStoredSessionWithSource()
+
+  if (!stored) {
     return null
   }
+
+  const { session, rememberMe } = stored
 
   if (session.expiresAt > Date.now() + 60_000) {
     return session
@@ -307,18 +347,23 @@ export async function getValidSession() {
     expiresAt: Date.now() + Number(data.expires_in) * 1000,
   }
 
-  saveSession(refreshedSession)
+  saveSession(refreshedSession, { rememberMe })
   return refreshedSession
 }
 
-export async function registerWithEmail(email: string, password: string) {
+export async function registerWithEmail(
+  email: string,
+  password: string,
+  options?: { rememberMe?: boolean },
+) {
+  const normalizedEmail = normalizeAuthEmail(email)
   const response = await fetch(getAuthUrl("accounts:signUp"), {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      email,
+      email: normalizedEmail,
       password,
       returnSecureToken: true,
     }),
@@ -330,19 +375,24 @@ export async function registerWithEmail(email: string, password: string) {
 
   const data = (await response.json()) as FirebaseAuthResponse
   const session = createSession(data, "password")
-  saveSession(session)
+  saveSession(session, options)
 
   return session
 }
 
-export async function loginWithEmail(email: string, password: string) {
+export async function loginWithEmail(
+  email: string,
+  password: string,
+  options?: { rememberMe?: boolean },
+) {
+  const normalizedEmail = normalizeAuthEmail(email)
   const response = await fetch(getAuthUrl("accounts:signInWithPassword"), {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      email,
+      email: normalizedEmail,
       password,
       returnSecureToken: true,
     }),
@@ -354,7 +404,7 @@ export async function loginWithEmail(email: string, password: string) {
 
   const data = (await response.json()) as FirebaseAuthResponse
   const session = createSession(data, "password")
-  saveSession(session)
+  saveSession(session, options)
 
   return session
 }

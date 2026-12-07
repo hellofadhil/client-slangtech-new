@@ -11,7 +11,8 @@ declare module "nodemailer" {
 
   type MailOptions = {
     from: string
-    to: string
+    to: string | string[]
+    replyTo?: string
     subject: string
     text: string
     html: string

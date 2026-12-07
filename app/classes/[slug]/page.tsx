@@ -1,3 +1,4 @@
+import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import {
@@ -9,10 +10,12 @@ import {
   UsersRound,
 } from "lucide-react"
 
+import { Footer } from "@/components/layout/footer"
 import { Navigation } from "@/components/layout/navigation"
 import { Badge } from "@/components/ui/badge"
 import { ClassDetailActions } from "@/features/classes/components/class-detail-actions"
 import { getClassBySlugOrId, type Class } from "@/features/classes/services/classes"
+import { getSiteUrl } from "@/lib/site"
 
 type ClassDetailPageProps = {
   params: Promise<{
@@ -54,32 +57,74 @@ function getDescriptionBlocks(text: string) {
     .filter(Boolean)
 }
 
-function getProgramRangeText(classItem: Class) {
-  const startDate =
-    "startDate" in classItem && classItem.startDate
-      ? new Date(classItem.startDate as string)
-      : null
+function getMetaDescription(classItem: Class) {
+  const raw = getLocalizedText(classItem.longDescription).replace(/\s+/g, " ").trim()
+  const fallback = `${typeLabel[classItem.type]} ${getLocalizedText(classItem.name)} di LKP SlangTech (${classItem.totalSessions} sesi, ${classItem.sessionDurationMinutes} menit/sesi).`
 
-  const endDate =
-    "endDate" in classItem && classItem.endDate
-      ? new Date(classItem.endDate as string)
-      : null
-
-  if (!startDate || !endDate || Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime())) {
-    return "Jadwal akan dikonfirmasi setelah pendaftaran."
+  if (!raw) {
+    return fallback
   }
 
-  const formatter = new Intl.DateTimeFormat("id-ID", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  })
+  return raw.length > 160 ? `${raw.slice(0, 157).trim()}...` : raw
+}
 
-  return `${formatter.format(startDate)} - ${formatter.format(endDate)}`
+function getClassDetailPath(classItem: Class) {
+  return `/classes/${encodeURIComponent(classItem.slug || classItem.id)}`
 }
 
 function getClassRegisterPath(classItem: Class) {
-  return `/classes/${encodeURIComponent(classItem.slug || classItem.id)}/register`
+  return `${getClassDetailPath(classItem)}/register`
+}
+
+export async function generateMetadata({
+  params,
+}: ClassDetailPageProps): Promise<Metadata> {
+  const { slug } = await params
+  const classItem = await getClassBySlugOrId(slug)
+
+  if (!classItem) {
+    return {
+      title: "Kelas Tidak Ditemukan",
+      robots: {
+        index: false,
+        follow: false,
+      },
+    }
+  }
+
+  const siteUrl = getSiteUrl()
+  const name = getLocalizedText(classItem.name)
+  const description = getMetaDescription(classItem)
+  const image = getClassImage(classItem)
+  const canonicalUrl = `${siteUrl}${getClassDetailPath(classItem)}`
+
+  return {
+    title: name,
+    description,
+    alternates: {
+      canonical: canonicalUrl,
+    },
+    openGraph: {
+      title: `${name} | LKP SlangTech`,
+      description,
+      url: canonicalUrl,
+      type: "website",
+      images: image
+        ? [
+            {
+              url: image,
+              alt: classItem.images[0]?.alt || name,
+            },
+          ]
+        : undefined,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${name} | LKP SlangTech`,
+      description,
+      images: image ? [image] : undefined,
+    },
+  }
 }
 
 export default async function ClassDetailPage({ params }: ClassDetailPageProps) {
@@ -90,15 +135,46 @@ export default async function ClassDetailPage({ params }: ClassDetailPageProps) 
     notFound()
   }
 
+  const siteUrl = getSiteUrl()
   const name = getLocalizedText(classItem.name)
   const image = getClassImage(classItem)
   const selectedPrice = getSelectedClassPrice(classItem)
   const hasDiscount =
     typeof classItem.discountPrice === "number" && classItem.discountPrice < classItem.price
   const descriptionBlocks = getDescriptionBlocks(getLocalizedText(classItem.longDescription))
+  const detailUrl = `${siteUrl}${getClassDetailPath(classItem)}`
+
+  const courseJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Course",
+    name,
+    description: getMetaDescription(classItem),
+    url: detailUrl,
+    image: image || undefined,
+    provider: {
+      "@type": "EducationalOrganization",
+      name: "LKP SlangTech",
+      url: siteUrl,
+    },
+    offers: {
+      "@type": "Offer",
+      price: selectedPrice,
+      priceCurrency: "IDR",
+      availability: classItem.isActive
+        ? "https://schema.org/InStock"
+        : "https://schema.org/OutOfStock",
+      url: detailUrl,
+    },
+  }
 
   return (
     <main className="min-h-screen bg-brand-surface">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(courseJsonLd),
+        }}
+      />
       <Navigation />
       <section className="px-6 pb-16 pt-28 md:pt-32">
         <div className="mx-auto w-full max-w-4xl space-y-6">
@@ -106,7 +182,11 @@ export default async function ClassDetailPage({ params }: ClassDetailPageProps) 
             <div className="grid gap-5 md:grid-cols-[220px_minmax(0,1fr)] md:items-center">
               <div className="h-44 w-full overflow-hidden rounded-lg bg-brand-mint md:h-[138px] md:w-[220px]">
                 {image ? (
-                  <img src={image} alt={classItem.images[0]?.alt || name} className="h-full w-full object-cover" />
+                  <img
+                    src={image}
+                    alt={classItem.images[0]?.alt || name}
+                    className="h-full w-full object-cover"
+                  />
                 ) : (
                   <div className="flex h-full w-full items-center justify-center text-primary">
                     <BookOpenCheck className="size-12" />
@@ -132,15 +212,15 @@ export default async function ClassDetailPage({ params }: ClassDetailPageProps) 
 
                 <div className="mt-4 grid gap-2 text-sm text-muted-foreground sm:grid-cols-3">
                   <p className="flex items-center gap-2">
-                    <CalendarDays className="size-5 text-primary" />
-                    {getProgramRangeText(classItem)}
+                    <CalendarDays className="size-5 shrink-0 text-primary" />
+                    Jadwal fleksibel
                   </p>
                   <p className="flex items-center gap-2">
-                    <Clock3 className="size-5 text-primary" />
+                    <Clock3 className="size-5 shrink-0 text-primary" />
                     {classItem.sessionDurationMinutes} menit/sesi
                   </p>
                   <p className="flex items-center gap-2 font-medium text-foreground">
-                    <UsersRound className="size-5 text-primary" />
+                    <UsersRound className="size-5 shrink-0 text-primary" />
                     {classItem.totalSessions} sesi
                   </p>
                 </div>
@@ -171,8 +251,8 @@ export default async function ClassDetailPage({ params }: ClassDetailPageProps) 
                 {(descriptionBlocks.length > 0
                   ? descriptionBlocks
                   : ["Detail kelas akan segera tersedia."]
-                ).map((block) => (
-                  <p key={block}>{block}</p>
+                ).map((block, index) => (
+                  <p key={`${index}-${block.slice(0, 24)}`}>{block}</p>
                 ))}
               </div>
             </div>
@@ -240,6 +320,7 @@ export default async function ClassDetailPage({ params }: ClassDetailPageProps) 
           </section>
         </div>
       </section>
+      <Footer />
     </main>
   )
 }

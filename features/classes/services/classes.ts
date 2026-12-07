@@ -1,3 +1,5 @@
+import { normalizeR2PublicUrl } from "@/lib/r2-url"
+
 export type LocalizedText = {
   id: string
   en: string
@@ -135,7 +137,7 @@ function getImages(fields: Record<string, FirestoreValue>) {
         return null
       }
 
-      const url = imageFields.url?.stringValue ?? ""
+      const url = normalizeR2PublicUrl(imageFields.url?.stringValue ?? "")
       const alt = imageFields.alt?.stringValue ?? ""
 
       if (!url) {
@@ -166,7 +168,7 @@ function mapFirestoreDocument(document: FirestoreDocument): Class {
     longDescription: getLocalizedText(fields, "longDescription"),
     totalSessions: getNumber(fields, "totalSessions"),
     sessionDurationMinutes: getNumber(fields, "sessionDurationMinutes"),
-    coverImage: getString(fields, "coverImage"),
+    coverImage: normalizeR2PublicUrl(getString(fields, "coverImage")),
     images: getImages(fields),
     isActive: getBoolean(fields, "isActive"),
     isFeatured: getBoolean(fields, "isFeatured"),

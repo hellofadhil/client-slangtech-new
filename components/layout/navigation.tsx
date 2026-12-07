@@ -32,9 +32,24 @@ export function Navigation() {
     const handleScroll = () => {
       setScrolled(window.scrollY > 50)
     }
-    window.addEventListener("scroll", handleScroll)
+    handleScroll()
+    window.addEventListener("scroll", handleScroll, { passive: true })
     return () => window.removeEventListener("scroll", handleScroll)
   }, [])
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMobileMenuOpen(false)
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown)
+    return () => window.removeEventListener("keydown", handleKeyDown)
+  }, [])
+
+  useEffect(() => {
+    setMobileMenuOpen(false)
+  }, [pathname])
 
   useEffect(() => {
     const syncSession = () => {
@@ -60,10 +75,10 @@ export function Navigation() {
       return
     }
 
-    const element = document.querySelector(id)
-    if (element) {
+    const element = document.querySelector(id) as HTMLElement | null
+    if (element && pathname === "/") {
       if (lenis) {
-        lenis.scrollTo(element, { offset: -100 })
+        lenis.scrollTo(element, { offset: -96 })
       } else {
         element.scrollIntoView({ behavior: "smooth" })
       }
@@ -74,12 +89,12 @@ export function Navigation() {
   }
 
   const navLinks = [
-    { label: "Home", href: "#hero" },
-    { label: "About", href: "#why-us" },
-    { label: "Our Class", href: "/classes" },
+    { label: "Beranda", href: "#hero" },
+    { label: "Tentang Kami", href: "#why-us" },
+    { label: "Pilihan Kelas", href: "/classes" },
     { label: "Events", href: "/events" },
     { label: "Informasi", href: "/informasi" },
-    { label: "Contact", href: "#contact" },
+    { label: "Kontak", href: "#contact" },
   ]
 
   const handleLogout = () => {
@@ -94,15 +109,16 @@ export function Navigation() {
 
   return (
     <motion.nav
+      aria-label="Navigasi Utama"
       initial={{ y: -100 }}
       animate={{ y: 0 }}
-      transition={{ type: "spring", stiffness: 100, damping: 20 }}
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${
-        useSolidNav ? "bg-brand-green-deep/95 backdrop-blur-md border-b border-white/10" : "bg-transparent"
+      transition={{ type: "spring", stiffness: 120, damping: 22 }}
+      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+        useSolidNav ? "bg-brand-green-deep/95 backdrop-blur-md border-b border-white/10 shadow-sm" : "bg-transparent"
       }`}
     >
       <div className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
-        <Link href="/" className="flex items-center gap-2.5">
+        <Link href="/" className="flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg">
           <Image
             src="/images/mylogo.webp"
             alt="LKP SlangTech Logo"
@@ -113,56 +129,52 @@ export function Navigation() {
           />
           <motion.span
             className="text-2xl font-black tracking-normal"
-            whileHover={{ scale: 1.05 }}
+            whileHover={{ scale: 1.03 }}
             transition={{ type: "spring", stiffness: 400, damping: 17 }}
           >
             <span className={useSolidNav ? "text-white" : "text-brand-ink"}>LKP Slang</span>
-            <motion.span
-              className={useSolidNav ? "text-brand-lime" : "text-brand-ink"}
-              animate={{
-                textShadow: useSolidNav
-                  ? ["0 0 10px rgba(217,249,157,0.35)", "0 0 20px rgba(217,249,157,0.55)", "0 0 10px rgba(217,249,157,0.35)"]
-                  : "none",
-              }}
-              transition={{ duration: 2, repeat: Number.POSITIVE_INFINITY }}
-            >
-              Tech
-            </motion.span>
+            <span className={useSolidNav ? "text-brand-lime" : "text-brand-green-deep"}>Tech</span>
           </motion.span>
         </Link>
 
-        <div className="hidden md:flex items-center gap-8">
-          {navLinks.map((item, i) => (
-            <motion.button
-              key={item.label}
-              onClick={() => scrollToSection(item.href)}
-              className={`text-sm font-medium tracking-wide transition-colors relative ${
-                useSolidNav ? "text-white/80 hover:text-brand-lime" : "text-foreground/75 hover:text-foreground"
-              }`}
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.1, duration: 0.4, ease: [0.25, 0.4, 0.25, 1] }}
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-            >
-              {item.label}
-              <motion.span
-                className={`absolute -bottom-1 left-0 h-0.5 w-full origin-left ${
-                  useSolidNav ? "bg-brand-lime" : "bg-foreground"
+        <div className="hidden md:flex items-center gap-7">
+          {navLinks.map((item, i) => {
+            const isActiveRoute = item.href.startsWith("/") && pathname === item.href
+            return (
+              <motion.button
+                key={item.label}
+                type="button"
+                onClick={() => scrollToSection(item.href)}
+                className={`text-sm font-semibold tracking-wide transition-colors relative py-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded ${
+                  useSolidNav
+                    ? isActiveRoute
+                      ? "text-brand-lime"
+                      : "text-white/85 hover:text-brand-lime"
+                    : "text-foreground/80 hover:text-primary"
                 }`}
-                initial={{ scaleX: 0 }}
-                whileHover={{ scaleX: 1 }}
-                transition={{ duration: 0.3, ease: [0.25, 0.4, 0.25, 1] }}
-              />
-            </motion.button>
-          ))}
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: i * 0.06, duration: 0.35, ease: [0.25, 0.4, 0.25, 1] }}
+              >
+                {item.label}
+                <span
+                  className={`absolute -bottom-0.5 left-0 h-0.5 w-full origin-left transition-transform duration-300 ${
+                    useSolidNav ? "bg-brand-lime" : "bg-primary"
+                  } ${isActiveRoute ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100"}`}
+                />
+              </motion.button>
+            )
+          })}
         </div>
 
         {isLoggedIn ? (
           <div className="hidden md:block">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground shadow-sm transition hover:bg-brand-green-strong">
+                <button
+                  type="button"
+                  className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground shadow-sm transition hover:bg-brand-green-strong cursor-pointer"
+                >
                   {isTeacher ? <GraduationCap className="size-4" /> : <LayoutDashboard className="size-4" />}
                   {isTeacher ? "Portal Guru" : "Dashboard"}
                 </button>
@@ -185,40 +197,27 @@ export function Navigation() {
         ) : (
           <Link href="/register" className="hidden md:block">
             <motion.span
-              className={`relative block overflow-hidden rounded-full px-6 py-2.5 text-sm font-bold tracking-wide shadow-sm ${
+              className={`relative block overflow-hidden rounded-full px-6 py-2.5 text-sm font-bold tracking-wide shadow-sm transition-colors ${
                 useSolidNav
-                  ? "bg-primary text-primary-foreground"
-                  : "border border-foreground/15 bg-white/80 text-foreground backdrop-blur"
+                  ? "bg-brand-lime text-brand-ink hover:bg-white"
+                  : "bg-primary text-primary-foreground hover:bg-brand-green-strong"
               }`}
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
+              whileHover={{ scale: 1.03 }}
+              whileTap={{ scale: 0.97 }}
               transition={{ type: "spring", stiffness: 400, damping: 17 }}
             >
-              <motion.span
-                className={`absolute inset-0 ${useSolidNav ? "bg-white/30" : "bg-transparent"}`}
-                animate={{
-                  boxShadow: [
-                    useSolidNav ? "0 0 20px rgba(11,135,65,0.18)" : "0 0 14px rgba(17,24,39,0.08)",
-                    useSolidNav ? "0 0 36px rgba(11,135,65,0.28)" : "0 0 22px rgba(17,24,39,0.12)",
-                    useSolidNav ? "0 0 20px rgba(11,135,65,0.18)" : "0 0 14px rgba(17,24,39,0.08)",
-                  ],
-                }}
-                transition={{ duration: 2, repeat: Number.POSITIVE_INFINITY, ease: "easeInOut" }}
-              />
-              <motion.span
-                className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent -translate-x-full"
-                animate={{ x: ["-100%", "200%"] }}
-                transition={{ duration: 2, repeat: Number.POSITIVE_INFINITY, repeatDelay: 3 }}
-              />
               <span className="relative z-10">Daftar Sekarang</span>
             </motion.span>
           </Link>
         )}
 
         <motion.button
-          className="md:hidden p-2"
+          type="button"
+          aria-label={mobileMenuOpen ? "Tutup menu navigasi" : "Buka menu navigasi"}
+          aria-expanded={mobileMenuOpen}
+          className="md:hidden p-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          whileTap={{ scale: 0.9 }}
+          whileTap={{ scale: 0.92 }}
         >
           <AnimatePresence mode="wait">
             {mobileMenuOpen ? (
@@ -252,33 +251,34 @@ export function Navigation() {
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.3, ease: [0.25, 0.4, 0.25, 1] }}
-            className="md:hidden bg-brand-green-deep/95 backdrop-blur-md border-t border-white/10 overflow-hidden"
+            transition={{ duration: 0.25, ease: [0.25, 0.4, 0.25, 1] }}
+            className="md:hidden bg-brand-green-deep/98 backdrop-blur-md border-t border-white/10 overflow-hidden shadow-xl"
           >
-            <div className="px-6 py-4 space-y-4">
+            <div className="px-6 py-5 space-y-2">
               {navLinks.map((item, i) => (
                 <motion.button
                   key={item.label}
+                  type="button"
                   onClick={() => scrollToSection(item.href)}
-                  className="block w-full text-left text-white/80 hover:text-brand-lime text-lg font-medium py-2"
-                  initial={{ opacity: 0, x: -20 }}
+                  className="block w-full text-left text-white/90 hover:text-brand-lime text-base font-semibold py-2.5 px-2 rounded-lg hover:bg-white/5 transition-colors"
+                  initial={{ opacity: 0, x: -16 }}
                   animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: i * 0.1 }}
+                  transition={{ delay: i * 0.05 }}
                 >
                   {item.label}
                 </motion.button>
               ))}
               {isLoggedIn ? (
                 <motion.div
-                  className="space-y-3 pt-2"
-                  initial={{ opacity: 0, y: 20 }}
+                  className="space-y-2.5 pt-3 border-t border-white/10"
+                  initial={{ opacity: 0, y: 12 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.3 }}
+                  transition={{ delay: 0.2 }}
                 >
                   <Link
                     href="/home"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="flex w-full items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-bold text-primary-foreground"
+                    className="flex w-full items-center justify-center gap-2 rounded-full bg-brand-lime px-6 py-3 text-sm font-bold text-brand-ink"
                   >
                     {isTeacher ? <GraduationCap className="size-4" /> : <LayoutDashboard className="size-4" />}
                     {isTeacher ? "Portal Guru (Jadwal)" : "Dashboard"}
@@ -286,7 +286,7 @@ export function Navigation() {
                   <button
                     type="button"
                     onClick={handleLogout}
-                    className="flex w-full items-center justify-center gap-2 rounded-full border border-white/15 px-6 py-3 text-sm font-bold text-white/90 transition hover:bg-white/10"
+                    className="flex w-full items-center justify-center gap-2 rounded-full border border-white/20 px-6 py-3 text-sm font-bold text-white/90 transition hover:bg-white/10"
                   >
                     <LogOut className="size-4" />
                     Logout
@@ -294,12 +294,16 @@ export function Navigation() {
                 </motion.div>
               ) : (
                 <motion.div
-                  className="w-full bg-primary text-primary-foreground px-6 py-3 rounded-full font-bold text-sm tracking-wide mt-4"
-                  initial={{ opacity: 0, y: 20 }}
+                  className="pt-3 border-t border-white/10"
+                  initial={{ opacity: 0, y: 12 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.3 }}
+                  transition={{ delay: 0.2 }}
                 >
-                  <Link href="/register" onClick={() => setMobileMenuOpen(false)} className="block text-center">
+                  <Link
+                    href="/register"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="block w-full bg-brand-lime text-brand-ink px-6 py-3 rounded-full font-bold text-sm tracking-wide text-center shadow-sm"
+                  >
                     Daftar Sekarang
                   </Link>
                 </motion.div>

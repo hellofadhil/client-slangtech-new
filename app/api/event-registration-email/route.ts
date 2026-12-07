@@ -272,7 +272,7 @@ export async function POST(request: Request) {
 
     await transporter.sendMail({
       from: smtpConfig.from,
-      to: studentRecipients,
+      to: studentRecipients.join(", "),
       subject: studentEmail.subject,
       text: studentEmail.text,
       html: studentEmail.html,
@@ -280,7 +280,7 @@ export async function POST(request: Request) {
 
     await transporter.sendMail({
       from: smtpConfig.from,
-      to: adminRecipients,
+      to: adminRecipients.join(", "),
       replyTo: sanitizeHeader(body.email),
       subject: adminEmail.subject,
       text: adminEmail.text,

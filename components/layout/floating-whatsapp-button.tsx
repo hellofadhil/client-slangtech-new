@@ -4,8 +4,11 @@ import { motion } from "framer-motion"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 
-const WHATSAPP_URL =
-  "https://api.whatsapp.com/send/?phone=6282122210770&text&type=phone_number&app_absent=0"
+const WHATSAPP_MESSAGE = encodeURIComponent(
+  "Halo LKP SlangTech, saya ingin konsultasi mengenai pilihan kelas bahasa."
+)
+
+const WHATSAPP_URL = `https://api.whatsapp.com/send/?phone=6282122210770&text=${WHATSAPP_MESSAGE}&type=phone_number&app_absent=0`
 
 const HIDDEN_PREFIXES = [
   "/login",
@@ -37,14 +40,18 @@ export function FloatingWhatsAppButton() {
         href={WHATSAPP_URL}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label="WhatsApp"
+        aria-label="Konsultasi langsung via WhatsApp"
         className="group relative flex items-center gap-2 sm:gap-2.5 rounded-full bg-[#25D366] px-3.5 py-2.5 sm:px-4 sm:py-3 text-white shadow-lg shadow-[#25D366]/30 transition-all duration-300 hover:bg-[#20bd5a] hover:shadow-xl hover:shadow-[#25D366]/40 hover:-translate-y-0.5 active:translate-y-0 active:scale-95"
       >
-        {/* Soft pulse glow behind button */}
-        <span className="pointer-events-none absolute -inset-0.5 animate-pulse rounded-full bg-[#25D366] opacity-30 blur-sm" />
+        {/* Soft glow behind button */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -inset-0.5 rounded-full bg-[#25D366] opacity-25 blur-sm transition-opacity group-hover:opacity-45"
+        />
 
         {/* WhatsApp Official SVG Glyph */}
         <svg
+          aria-hidden="true"
           className="relative size-4 sm:size-5 shrink-0 fill-current"
           viewBox="0 0 24 24"
           xmlns="http://www.w3.org/2000/svg"

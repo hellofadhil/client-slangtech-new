@@ -1,7 +1,7 @@
 "use client"
 
 import { motion, useInView } from "framer-motion"
-import { BookOpenCheck, CalendarCheck2, Target, UsersRound } from "lucide-react"
+import { Award, BookOpenCheck, CalendarCheck2, Target, UsersRound } from "lucide-react"
 import { useRef } from "react"
 
 const reasons = [
@@ -45,7 +45,7 @@ const itemVariants = {
     y: 0,
     scale: 1,
     transition: {
-      type: "spring",
+      type: "spring" as const,
       stiffness: 110,
       damping: 20,
     },
@@ -57,26 +57,31 @@ export function WhyChooseUsSection() {
   const isInView = useInView(ref, { once: true, margin: "-100px" })
 
   return (
-    <section id="why-us" className="relative overflow-hidden bg-brand-surface py-16">
+    <section id="why-us" className="relative overflow-hidden bg-brand-surface py-20">
       <div className="mx-auto max-w-7xl px-6">
         <motion.div
-          className="mx-auto mb-10 max-w-2xl text-center"
-          initial={{ opacity: 0, y: 36 }}
+          className="mx-auto mb-14 max-w-2xl text-center space-y-4"
+          initial={{ opacity: 0, y: 32 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-80px" }}
           transition={{ duration: 0.7, ease: [0.25, 0.4, 0.25, 1] }}
         >
-          <h2 className="mt-2 text-3xl font-black tracking-normal text-foreground md:text-5xl">
+          <div className="inline-flex items-center gap-2 rounded-full border border-border bg-white px-3.5 py-1.5 text-sm font-semibold tracking-wide text-primary shadow-2xs">
+            <Award className="size-3.5 text-primary" />
+            Keunggulan Kami
+          </div>
+
+          <h2 className="text-3xl font-black leading-[1.05] tracking-normal text-foreground md:text-5xl">
             Alasan Memilih <span className="text-primary">Kami</span>
           </h2>
-          <p className="mx-auto mt-3 max-w-xl text-base leading-8 text-muted-foreground text-lg">
+          <p className="mx-auto max-w-xl text-base leading-relaxed text-muted-foreground md:text-lg">
             Pengalaman belajar yang dibuat rapi, manusiawi, dan fokus pada hasil komunikasi nyata.
           </p>
         </motion.div>
 
         <motion.div
           ref={ref}
-          className="grid gap-4 md:grid-cols-2 lg:grid-cols-4"
+          className="grid gap-5 md:grid-cols-2 lg:grid-cols-4"
           variants={containerVariants}
           initial="hidden"
           animate={isInView ? "visible" : "hidden"}
@@ -89,7 +94,7 @@ export function WhyChooseUsSection() {
                 y: -6,
                 transition: { type: "spring", stiffness: 350, damping: 20 },
               }}
-              className="group relative flex flex-col justify-between overflow-hidden rounded-lg border border-border bg-card p-6 shadow-xs transition-all duration-300 hover:border-primary/50 hover:shadow-lg hover:shadow-primary/5"
+              className="group relative flex flex-col justify-between overflow-hidden rounded-xl border border-border bg-card p-6 shadow-2xs transition-all duration-300 hover:border-primary/50 hover:shadow-lg hover:shadow-primary/5"
             >
               {/* Subtle top accent line on hover */}
               <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-primary/60 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />

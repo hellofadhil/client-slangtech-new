@@ -34,6 +34,7 @@ import {
   getUserProfile,
   isProfileComplete,
   loginWithEmail,
+  normalizeAuthEmail,
   type UserSession,
 } from "@/features/auth/services/firebase-auth"
 
@@ -79,16 +80,17 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
     [returnTo, router],
   )
 
+  const resolvedPreviewEmail =
+    email.trim() && !email.includes("@") ? normalizeAuthEmail(email) : ""
+
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setErrorMessage("")
     setIsSubmitting(true)
 
     try {
-      const rawInput = email.trim().toLowerCase()
-      const loginEmail = rawInput.includes("@") ? rawInput : `${rawInput}@slangtech.com`
+      const loginEmail = normalizeAuthEmail(email)
 
-      // Save or clear remembered email
       try {
         if (rememberMe) {
           window.localStorage.setItem(SAVED_LOGIN_KEY, email.trim())
@@ -96,10 +98,10 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
           window.localStorage.removeItem(SAVED_LOGIN_KEY)
         }
       } catch {
-        // Ignore localStorage error
+        // Ignore storage errors when blocked by browser privacy settings
       }
 
-      const session = await loginWithEmail(loginEmail, password)
+      const session = await loginWithEmail(loginEmail, password, { rememberMe })
       await continueAfterLogin(session)
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : "Email atau password belum sesuai.")
@@ -162,22 +164,22 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
 
       {/* Credentials Form */}
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-        {/* Email or Username */}
         <div className="space-y-1.5">
           <label htmlFor="email" className="block text-xs font-semibold text-foreground">
-            Email atau Username Guru
+            Email atau Username
           </label>
           <div className="relative flex items-center">
-            <Mail className="pointer-events-none absolute left-3.5 size-4 text-muted-foreground/70" />
+            <Mail className="pointer-events-none absolute left-3.5 size-4 text-muted-foreground/70" aria-hidden="true" />
             <Input
               id="email"
               type="text"
+              inputMode="email"
               value={email}
               onChange={(event) => {
                 setEmail(event.target.value)
                 if (errorMessage) setErrorMessage("")
               }}
-              placeholder="nama@email.com atau username guru"
+              placeholder="nama@email.com atau username"
               autoCapitalize="none"
               autoCorrect="off"
               autoComplete="username"
@@ -185,6 +187,15 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
               className="h-11 pl-10 pr-3.5 text-sm bg-background/50 border-border/90 rounded-lg focus-visible:ring-primary/20 focus-visible:border-primary"
             />
           </div>
+          {resolvedPreviewEmail ? (
+            <p className="text-[11px] text-primary font-medium">
+              Masuk sebagai {resolvedPreviewEmail}
+            </p>
+          ) : (
+            <p className="text-[11px] text-muted-foreground">
+              Input tanpa @ otomatis memakai domain @slangtech.asia.
+            </p>
+          )}
         </div>
 
         {/* Password */}
@@ -266,7 +277,6 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
           </div>
         </div>
 
-        {/* Remember Me Checkbox */}
         <div className="flex items-center pt-1">
           <label className="flex items-center gap-2 cursor-pointer select-none text-xs text-muted-foreground hover:text-foreground">
             <input
@@ -275,7 +285,7 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
               onChange={(e) => setRememberMe(e.target.checked)}
               className="size-4 rounded border-border text-primary focus:ring-primary/30 accent-primary"
             />
-            <span>Ingat email saya di perangkat ini</span>
+            <span>Ingat saya di perangkat ini</span>
           </label>
         </div>
 

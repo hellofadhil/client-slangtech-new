@@ -1,4 +1,5 @@
 import type { ClassImage, LocalizedText } from "@/features/classes/services/classes"
+import { normalizeR2PublicUrl } from "@/lib/r2-url"
 
 export type EventPriceType = "free" | "paid"
 
@@ -187,7 +188,7 @@ function getImages(fields: Record<string, FirestoreValue>) {
         return null
       }
 
-      const url = imageFields.url?.stringValue ?? ""
+      const url = normalizeR2PublicUrl(imageFields.url?.stringValue ?? "")
       const alt = imageFields.alt?.stringValue ?? ""
 
       if (!url) {
@@ -275,7 +276,7 @@ function mapFirestoreDocument(document: FirestoreDocument): Event {
     timezone: getString(fields, "timezone", "Asia/Jakarta"),
     trainers: getTrainers(fields),
     contact: getContact(fields),
-    coverImage: getString(fields, "coverImage"),
+    coverImage: normalizeR2PublicUrl(getString(fields, "coverImage")),
     images: getImages(fields),
     isActive: getBoolean(fields, "isActive"),
     isFeatured: getBoolean(fields, "isFeatured"),

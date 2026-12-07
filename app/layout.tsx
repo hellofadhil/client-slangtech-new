@@ -2,6 +2,7 @@ import type React from "react"
 import type { Metadata, Viewport } from "next"
 import { Inter, JetBrains_Mono } from "next/font/google"
 import { Analytics } from "@vercel/analytics/next"
+import { Toaster } from "sonner"
 
 import { LenisProvider } from "@/components/providers/lenis-provider"
 import ClickSpark from "@/components/effects/click-spark"
@@ -151,7 +152,7 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en">
+    <html lang="id">
       <body
         className={`${inter.variable} ${jetbrainsMono.variable} font-sans antialiased`}
       >
@@ -176,6 +177,7 @@ export default function RootLayout({
           </LenisProvider>
         </ClickSpark>
 
+        <Toaster position="top-center" richColors />
         <Analytics />
       </body>
     </html>

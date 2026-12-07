@@ -265,7 +265,7 @@ export function EventRegistrationForm({ eventItem }: EventRegistrationFormProps)
         profile,
         registrationType: "event",
         itemName: eventName,
-        itemPrice: formatEventPrice(eventItem),
+        itemPrice: formatPrice(selectedPrice),
       }).catch((adminWaError) => {
         console.warn("Admin WhatsApp notification failed:", adminWaError)
       })

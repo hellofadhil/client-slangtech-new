@@ -164,7 +164,7 @@ async function compressImageWithTinyPng(fileBuffer: Buffer, contentType: string)
         Authorization: authorization,
         "Content-Type": contentType,
       },
-      body: fileBuffer,
+      body: new Uint8Array(fileBuffer),
     }).catch(() => null)
 
     if (!shrinkResponse) {
@@ -298,7 +298,7 @@ async function uploadToR2(params: {
       "x-amz-content-sha256": payloadHash,
       "x-amz-date": amzDate,
     },
-    body: params.fileBuffer,
+    body: new Uint8Array(params.fileBuffer),
   })
 
   if (!response.ok) {

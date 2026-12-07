@@ -33,7 +33,7 @@ const ClickSpark: React.FC<ClickSparkProps> = ({
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const sparksRef = useRef<Spark[]>([])
-  const startTimeRef = useRef<number | null>(null)
+  const animationIdRef = useRef<number | null>(null)
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -84,18 +84,21 @@ const ClickSpark: React.FC<ClickSparkProps> = ({
     [easing],
   )
 
-  useEffect(() => {
-    const canvas = canvasRef.current
-    if (!canvas) return
-    const ctx = canvas.getContext("2d")
-    if (!ctx) return
-
-    let animationId: number
+  const startAnimationLoop = useCallback(() => {
+    if (animationIdRef.current !== null) return
 
     const draw = (timestamp: number) => {
-      if (!startTimeRef.current) {
-        startTimeRef.current = timestamp
+      const canvas = canvasRef.current
+      if (!canvas) {
+        animationIdRef.current = null
+        return
       }
+      const ctx = canvas.getContext("2d")
+      if (!ctx) {
+        animationIdRef.current = null
+        return
+      }
+
       ctx.clearRect(0, 0, canvas.width, canvas.height)
 
       sparksRef.current = sparksRef.current.filter((spark: Spark) => {
@@ -125,17 +128,31 @@ const ClickSpark: React.FC<ClickSparkProps> = ({
         return true
       })
 
-      animationId = requestAnimationFrame(draw)
+      if (sparksRef.current.length > 0) {
+        animationIdRef.current = requestAnimationFrame(draw)
+      } else {
+        animationIdRef.current = null
+      }
     }
 
-    animationId = requestAnimationFrame(draw)
+    animationIdRef.current = requestAnimationFrame(draw)
+  }, [sparkColor, sparkSize, sparkRadius, duration, easeFunc, extraScale])
 
+  useEffect(() => {
     return () => {
-      cancelAnimationFrame(animationId)
+      if (animationIdRef.current !== null) {
+        cancelAnimationFrame(animationIdRef.current)
+      }
     }
-  }, [sparkColor, sparkSize, sparkRadius, sparkCount, duration, easeFunc, extraScale])
+  }, [])
 
   const handleClick = (e: React.MouseEvent<HTMLDivElement>): void => {
+    if (typeof window !== "undefined") {
+      const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      const isCoarsePointer = window.matchMedia("(pointer: coarse)").matches
+      if (prefersReduced || isCoarsePointer) return
+    }
+
     const canvas = canvasRef.current
     if (!canvas) return
     const rect = canvas.getBoundingClientRect()
@@ -151,6 +168,7 @@ const ClickSpark: React.FC<ClickSparkProps> = ({
     }))
 
     sparksRef.current.push(...newSparks)
+    startAnimationLoop()
   }
 
   return (
@@ -164,6 +182,7 @@ const ClickSpark: React.FC<ClickSparkProps> = ({
     >
       <canvas
         ref={canvasRef}
+        aria-hidden="true"
         style={{
           position: "absolute",
           inset: 0,

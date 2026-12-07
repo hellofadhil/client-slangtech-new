@@ -1,6 +1,7 @@
 import type { Class, ClassType, LocalizedText } from "@/features/classes/services/classes"
 import type { Event, EventPriceType, EventSession, EventTrainer } from "@/features/events/services/events"
 import type { UserProfile, UserSession } from "@/features/auth/services/firebase-auth"
+import { normalizeR2PublicUrl } from "@/lib/r2-url"
 
 export type PaymentMethod = "manual" | "payment_gateway"
 
@@ -59,6 +60,23 @@ export type RescheduleRequestStatus =
   | "rejected"
   | "cancelled"
 
+export type SessionMaterialType = "file" | "youtube" | "drive" | "link"
+
+export type SessionMaterial = {
+  id: string
+  title: string
+  type: SessionMaterialType
+  url: string
+  description?: string
+  fileName?: string
+  fileSize?: number
+  contentType?: string
+  createdAt: string
+  createdBy?: string
+  createdByRole?: "admin" | "teacher"
+  createdByName?: string
+}
+
 export type EnrollmentScheduleSession = {
   id: string
   sessionNumber: number
@@ -73,6 +91,7 @@ export type EnrollmentScheduleSession = {
   meetingUrl: string
   status: ScheduleSessionStatus
   notes: string
+  materials?: SessionMaterial[]
 }
 
 export type ReschedulePreferredSlot = {
@@ -919,7 +938,7 @@ function mapManualPayment(value: unknown): ManualPaymentDetails {
     accountHolderName: asString(fields.accountHolderName),
     senderBankName: asString(fields.senderBankName) || undefined,
     senderAccountName: asString(fields.senderAccountName) || undefined,
-    proofUrl: asString(fields.proofUrl),
+    proofUrl: normalizeR2PublicUrl(asString(fields.proofUrl)),
     proofFileName: asString(fields.proofFileName),
     proofContentType: asString(fields.proofContentType),
     proofSize: asNumber(fields.proofSize),
@@ -986,7 +1005,7 @@ function mapEventPayment(value: unknown): EventEnrollmentPayment {
 function mapEventSessionAttendance(value: unknown): EventSessionAttendance | null {
   const fields = asRecord(value)
   const sessionKey = asString(fields.sessionKey)
-  const documentationUrl = asString(fields.documentationUrl)
+  const documentationUrl = normalizeR2PublicUrl(asString(fields.documentationUrl))
 
   if (!sessionKey || !documentationUrl) {
     return null
@@ -1020,6 +1039,41 @@ function mapEventAttendances(value: unknown): Record<string, EventSessionAttenda
   }, {})
 }
 
+function isSessionMaterialType(value: string): value is SessionMaterialType {
+  return value === "file" || value === "youtube" || value === "drive" || value === "link"
+}
+
+function mapSessionMaterial(value: unknown): SessionMaterial | null {
+  const fields = asRecord(value)
+  const id = asString(fields.id)
+  const title = asString(fields.title)
+  const url = normalizeR2PublicUrl(asString(fields.url))
+  const rawType = asString(fields.type, "link")
+
+  if (!id || !title || !url) {
+    return null
+  }
+
+  const createdByRole = asString(fields.createdByRole)
+
+  return {
+    id,
+    title,
+    type: isSessionMaterialType(rawType) ? rawType : "link",
+    url,
+    ...(asString(fields.description) ? { description: asString(fields.description) } : {}),
+    ...(asString(fields.fileName) ? { fileName: asString(fields.fileName) } : {}),
+    ...(typeof fields.fileSize === "number" ? { fileSize: fields.fileSize } : {}),
+    ...(asString(fields.contentType) ? { contentType: asString(fields.contentType) } : {}),
+    createdAt: asString(fields.createdAt),
+    ...(asString(fields.createdBy) ? { createdBy: asString(fields.createdBy) } : {}),
+    ...(createdByRole === "admin" || createdByRole === "teacher"
+      ? { createdByRole }
+      : {}),
+    ...(asString(fields.createdByName) ? { createdByName: asString(fields.createdByName) } : {}),
+  }
+}
+
 function mapScheduleSession(value: unknown): EnrollmentScheduleSession | null {
   const fields = asRecord(value)
   const id = asString(fields.id)
@@ -1032,6 +1086,10 @@ function mapScheduleSession(value: unknown): EnrollmentScheduleSession | null {
     return null
   }
 
+  const materials = asArray(fields.materials)
+    .map(mapSessionMaterial)
+    .filter((material): material is SessionMaterial => material !== null)
+
   return {
     id,
     sessionNumber: asNumber(fields.sessionNumber),
@@ -1039,12 +1097,14 @@ function mapScheduleSession(value: unknown): EnrollmentScheduleSession | null {
     startsAt,
     endsAt,
     timezone: asString(fields.timezone, DEFAULT_TIMEZONE),
+    ...(asString(fields.teacherId) ? { teacherId: asString(fields.teacherId) } : {}),
     teacherName: asString(fields.teacherName),
     locationType: isLocationType(locationType) ? locationType : "online",
     locationLabel: asString(fields.locationLabel),
     meetingUrl: asString(fields.meetingUrl),
     status: isScheduleSessionStatus(status) ? status : "scheduled",
     notes: asString(fields.notes),
+    materials,
   }
 }
 
@@ -2159,4 +2219,166 @@ export async function saveEventEnrollment(session: UserSession, input: EventEnro
 
   return enrollmentId
 }
+
+export async function uploadSessionMaterialFile(params: {
+  session: UserSession
+  enrollmentId: string
+  sessionId: string
+  file: File
+}): Promise<{
+  url: string
+  key: string
+  fileName: string
+  contentType: string
+  size: number
+}> {
+  const formData = new FormData()
+  formData.append("file", params.file)
+  formData.append("idToken", params.session.idToken)
+  formData.append("enrollmentId", params.enrollmentId)
+  formData.append("sessionId", params.sessionId)
+
+  const response = await fetch("/api/session-materials/upload", {
+    method: "POST",
+    body: formData,
+  })
+
+  const data = (await response.json().catch(() => null)) as {
+    url?: string
+    key?: string
+    fileName?: string
+    contentType?: string
+    size?: number
+    error?: string
+  } | null
+
+  if (!response.ok || !data?.url) {
+    throw new Error(data?.error || "Upload file materi gagal.")
+  }
+
+  return {
+    url: data.url,
+    key: data.key ?? "",
+    fileName: data.fileName ?? params.file.name,
+    contentType: data.contentType ?? params.file.type,
+    size: data.size ?? params.file.size,
+  }
+}
+
+export async function addSessionMaterial(params: {
+  session: UserSession
+  enrollmentId: string
+  sessionId: string
+  title: string
+  type: SessionMaterialType
+  url: string
+  description?: string
+  fileName?: string
+  fileSize?: number
+  contentType?: string
+}): Promise<SessionMaterial> {
+  const response = await fetch("/api/session-materials", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      idToken: params.session.idToken,
+      enrollmentId: params.enrollmentId,
+      sessionId: params.sessionId,
+      title: params.title,
+      type: params.type,
+      url: params.url,
+      description: params.description,
+      fileName: params.fileName,
+      fileSize: params.fileSize,
+      contentType: params.contentType,
+    }),
+  })
+
+  const data = (await response.json().catch(() => null)) as {
+    ok?: boolean
+    material?: SessionMaterial
+    error?: string
+  } | null
+
+  if (!response.ok || !data?.material) {
+    throw new Error(data?.error || "Gagal menyimpan materi sesi.")
+  }
+
+  return data.material
+}
+
+export async function deleteSessionMaterial(params: {
+  session: UserSession
+  enrollmentId: string
+  sessionId: string
+  materialId: string
+}): Promise<void> {
+  const response = await fetch("/api/session-materials", {
+    method: "DELETE",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      idToken: params.session.idToken,
+      enrollmentId: params.enrollmentId,
+      sessionId: params.sessionId,
+      materialId: params.materialId,
+    }),
+  })
+
+  const data = (await response.json().catch(() => null)) as {
+    ok?: boolean
+    error?: string
+  } | null
+
+  if (!response.ok || !data?.ok) {
+    throw new Error(data?.error || "Gagal menghapus materi sesi.")
+  }
+}
+
+export async function updateTeacherSessionStatus(params: {
+  session: UserSession
+  enrollmentId: string
+  sessionId: string
+  status: Extract<ScheduleSessionStatus, "scheduled" | "completed" | "cancelled">
+}): Promise<{
+  sessionId: string
+  status: ScheduleSessionStatus
+  scheduleStatus: EnrollmentScheduleStatus
+  enrollmentStatus: EnrollmentStatus
+  allCompleted: boolean
+}> {
+  const response = await fetch("/api/session-status", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      idToken: params.session.idToken,
+      enrollmentId: params.enrollmentId,
+      sessionId: params.sessionId,
+      status: params.status,
+    }),
+  })
+
+  const data = (await response.json().catch(() => null)) as {
+    ok?: boolean
+    sessionId?: string
+    status?: ScheduleSessionStatus
+    scheduleStatus?: EnrollmentScheduleStatus
+    enrollmentStatus?: EnrollmentStatus
+    allCompleted?: boolean
+    error?: string
+  } | null
+
+  if (!response.ok || !data?.ok || !data.status || !data.scheduleStatus || !data.enrollmentStatus) {
+    throw new Error(data?.error || "Gagal memperbarui status sesi.")
+  }
+
+  return {
+    sessionId: data.sessionId ?? params.sessionId,
+    status: data.status,
+    scheduleStatus: data.scheduleStatus,
+    enrollmentStatus: data.enrollmentStatus,
+    allCompleted: Boolean(data.allCompleted),
+  }
+}
+
+
 

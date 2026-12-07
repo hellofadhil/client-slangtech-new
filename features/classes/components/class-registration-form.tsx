@@ -409,11 +409,11 @@ export function ClassRegistrationForm({ classItem }: ClassRegistrationFormProps)
       <section className="rounded-xl border border-border bg-white p-5 shadow-sm sm:p-6">
         <div className="mb-6">
           <Link
-            href="/classes"
+            href={`/classes/${encodeURIComponent(classItem.slug || classItem.id)}`}
             className="inline-flex items-center gap-2 text-sm font-bold text-primary transition hover:text-brand-green-strong"
           >
             <ArrowLeft className="size-4" />
-            Kembali ke daftar kelas
+            Kembali ke detail kelas
           </Link>
 
           {/* Stepper indicator */}

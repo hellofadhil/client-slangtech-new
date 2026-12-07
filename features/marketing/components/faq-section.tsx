@@ -10,36 +10,42 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion"
 
+const WHATSAPP_FAQ_MESSAGE = encodeURIComponent(
+  "Halo LKP SlangTech, saya punya beberapa pertanyaan seputar kelas bahasa."
+)
+
+const WHATSAPP_FAQ_URL = `https://api.whatsapp.com/send/?phone=6282122210770&text=${WHATSAPP_FAQ_MESSAGE}&type=phone_number&app_absent=0`
+
 const faqs = [
   {
     id: "faq-1",
-    question: "Belum punya dasar sama sekali, apa tetap bisa ikut?",
+    question: "Belum punya dasar sama sekali, apakah tetap bisa ikut?",
     answer:
-      "Tenang aja, kurikulum kita dirancang khusus buat pemula. Kamu bakal diajarin pelan-pelan dari dasar banget, mulai dari pelafalan sampai kosakata sehari-hari.",
+      "Tentu bisa. Kurikulum kami dirancang ramah untuk pemula, sehingga kamu akan dibimbing bertahap mulai dari pelafalan dasar hingga percakapan sehari-hari.",
   },
   {
     id: "faq-2",
-    question: "Kerjaan saya sistem shift, jadwal belajarnya fleksibel nggak?",
+    question: "Pekerjaan saya sistem shift, apakah jadwal belajarnya fleksibel?",
     answer:
-      "Fleksibel banget. Kita nyediain kelas malam dan akhir pekan. Kalau terpaksa bolos, kamu tetap bisa ngejar materi lewat rekaman kelas.",
+      "Sangat fleksibel. Tersedia pilihan kelas malam dan akhir pekan yang bisa disesuaikan dengan jam kerjamu, lengkap dengan materi pendukung jika berhalangan hadir.",
   },
   {
     id: "faq-3",
-    question: "Pilihan bahasanya ada apa aja?",
+    question: "Pilihan bahasa apa saja yang tersedia di SlangTech?",
     answer:
-      "Saat ini SlangTech fokus di 4 bahasa: Mandarin, Kanton (Cantonese), Inggris, dan Jepang.",
+      "Saat ini LKP SlangTech berfokus pada 4 bahasa utama: Mandarin, Kanton (Cantonese), Inggris (English), dan Jepang (Japanese).",
   },
   {
     id: "faq-4",
-    question: "Sistem belajarnya via apa?",
+    question: "Bagaimana sistem belajar kelas onlinenya?",
     answer:
-      "Full interaktif! Kita pakai Zoom/Google Meet buat praktik langsung dua arah. Kamu juga bakal dapet modul digital dan masuk grup diskusi eksklusif.",
+      "Pembelajaran berlangsung secara interaktif dua arah melalui Zoom atau Google Meet. Kamu juga mendapatkan modul digital dan akses ke grup diskusi belajar.",
   },
   {
     id: "faq-5",
-    question: "Oke, saya tertarik. Cara daftarnya gimana?",
+    question: "Bagaimana cara mendaftar atau berkonsultasi lebih dulu?",
     answer:
-      "Gampang banget. Langsung aja klik tombol kelas pilihanmu, atau klik tombol WhatsApp di bawah buat konsultasi gratis dulu sama admin kita.",
+      "Kamu bisa langsung memilih kelas yang diminati di bagian Pilihan Kelas, atau klik tombol WhatsApp di bawah untuk menjadwalkan konsultasi bersama tim kami.",
   },
 ]
 
@@ -81,7 +87,7 @@ export function FaqSection() {
                 value={faq.id}
                 className="rounded-xl border border-border bg-card px-5 sm:px-6 shadow-2xs transition-all duration-200 hover:border-primary/40 data-[state=open]:border-primary/50 data-[state=open]:shadow-sm"
               >
-                <AccordionTrigger className="py-5 text-base sm:text-lg font-bold text-foreground transition-colors hover:no-underline hover:text-primary text-left">
+                <AccordionTrigger className="py-5 text-base sm:text-lg font-bold text-foreground transition-colors hover:no-underline hover:text-primary text-left cursor-pointer">
                   {faq.question}
                 </AccordionTrigger>
                 <AccordionContent className="pb-5 pt-1 text-sm sm:text-base leading-relaxed text-muted-foreground">
@@ -94,13 +100,13 @@ export function FaqSection() {
           {/* Quick Help Callout */}
           <div className="mt-10 rounded-2xl border border-border/80 bg-white p-5 sm:p-6 shadow-2xs flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
             <div>
-              <h4 className="text-base font-bold text-foreground">Masih ada pertanyaan lain?</h4>
+              <h3 className="text-base font-bold text-foreground">Masih ada pertanyaan lain?</h3>
               <p className="text-sm text-muted-foreground mt-0.5">
                 Konsultasikan langsung kebutuhan belajarmu dengan tim SlangTech.
               </p>
             </div>
             <Link
-              href="https://api.whatsapp.com/send/?phone=6282122210770&text&type=phone_number&app_absent=0"
+              href={WHATSAPP_FAQ_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground shadow-sm hover:bg-brand-green-strong transition-all hover:scale-105 active:scale-95 shrink-0"
