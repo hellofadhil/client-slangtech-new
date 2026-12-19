@@ -13,9 +13,11 @@ export const dynamic = "force-dynamic"
 
 export default async function Home() {
   const allClasses = await getClasses({ status: "active" })
-  const previewClasses = [...allClasses]
-    .sort(() => 0.5 - Math.random())
-    .slice(0, 3)
+  const featuredClasses = allClasses.filter((classItem) => classItem.isFeatured)
+  const previewClasses =
+    featuredClasses.length >= 3
+      ? featuredClasses
+      : allClasses.slice(0, 3)
 
   return (
     <main className="min-h-screen bg-background">
